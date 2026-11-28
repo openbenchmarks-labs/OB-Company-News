@@ -78,7 +78,7 @@ def run_benchmark(
 ) -> Path:
     load_dotenv(".env")
     run_dir = output or Path("runs") / _stamp()
-    cases = [Case.from_record(row) for row in load_cases(dataset)]
+    cases = [Case.from_record(row, index=idx) for idx, row in enumerate(load_cases(dataset), 1)]
     if limit:
         cases = cases[:limit]
     adapters = selected_adapters(endpoints)
