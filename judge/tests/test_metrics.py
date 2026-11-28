@@ -48,3 +48,15 @@ def test_source_match_accepts_same_host_and_file_name():
     assert source_rank([{"url": "https://x.com"}, {"url": "https://acme.com/news/2026/cfo-hire.html/"}], gold) == 2
     assert source_rank([{"url": "https://acme.com/amp/cfo-hire.html?x=1"}], gold) == 1
     assert source_rank([{"url": "https://other.com/cfo-hire.html"}], gold) is None
+
+def test_source_rank_distinguishes_articles_by_query_id():
+    gold = "https://www.example.com/news/article.php?id=101"
+    # Different query ID on the same endpoint must not match
+    assert source_rank([{"url": "https://www.example.com/news/article.php?id=202"}], gold) is None
+    # Missing query ID on the same endpoint must not match
+    assert source_rank([{"url": "https://www.example.com/news/article.php"}], gold) is None
+    # Gold without query ID must not match a hit with a specific query ID
+    assert source_rank([{"url": "https://www.example.com/news/article.php?id=202"}], "https://www.example.com/news/article.php") is None
+    # Same query ID with tracking params or AMP path still matches
+    assert source_rank([{"url": "https://example.com/news/article.php?id=101&utm_source=rss"}], gold) == 1
+    assert source_rank([{"url": "https://example.com/amp/article.php?id=101"}], gold) == 1

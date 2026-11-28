@@ -4,13 +4,19 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean, median
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse
 
 # Extract model list price, USD per million tokens. Its calls (the extractor, and Parallel's query plan)
 # are part of each setup's cost; the judge's calls are not.
 EXTRACT_USD_PER_M = {"input": 0.40, "output": 1.60}
 # An auth or payment error is not billed by the tool; any other answered request is.
 UNBILLED_STATUS = {401, 402, 403}
+TRACKING_QUERY_PARAMS = {
+    "ref", "source", "fbclid", "gclid", "msclkid", "mc_cid", "mc_eid", "_ga", "_gl",
+}
+ID_QUERY_PARAMS = {
+    "id", "article_id", "story_id", "news_id", "post_id", "item_id", "doc_id", "p", "item",
+}
 
 
 def _pct(numerator: int, denominator: int) -> float:
@@ -25,20 +31,48 @@ def _host(url: str) -> str:
     return urlparse(url or "").netloc.lower().removeprefix("www.")
 
 
+def _query_items(url: str) -> tuple[tuple[str, str], ...]:
+    parsed = urlparse((url or "").strip())
+    pairs = [
+        (k.lower(), v)
+        for k, v in parse_qsl(parsed.query, keep_blank_values=False)
+        if not k.lower().startswith("utm_") and k.lower() not in TRACKING_QUERY_PARAMS
+    ]
+    return tuple(sorted(pairs))
+
+
 def _url_key(url: str) -> str:
     parsed = urlparse((url or "").strip())
-    return f"{parsed.netloc.lower().removeprefix('www.')}{parsed.path.rstrip('/')}"
+    query = urlencode(_query_items(url))
+    base = f"{parsed.netloc.lower().removeprefix('www.')}{parsed.path.rstrip('/')}"
+    return f"{base}?{query}" if query else base
+
+
+def _query_compatible(hit_url: str, gold_query: tuple[tuple[str, str], ...]) -> bool:
+    hit_query = _query_items(hit_url)
+    if gold_query:
+        return hit_query == gold_query
+    # If the gold URL had no query ID, reject hits that point to a specific query-ID article.
+    return not any(k in ID_QUERY_PARAMS for k, _ in hit_query)
 
 
 def source_rank(hits: list[dict[str, Any]], gold_url: str) -> int | None:
-    """Rank of the ground-truth page: the same URL, or the same host with the gold page's file name in the path."""
+    """Rank of the ground-truth page: the same URL (preserving query IDs), or the same host with the gold page's file name in the path."""
     if not gold_url:
         return None
     gold, gold_host = _url_key(gold_url), _host(gold_url)
+    gold_query = _query_items(gold_url)
     gold_tail = Path(urlparse(gold_url).path).name.lower()
     for rank, row in enumerate(hits, 1):
         url = row.get("url") or ""
-        if _url_key(url) == gold or (gold_host == _host(url) and gold_tail and gold_tail in urlparse(url).path.lower()):
+        if _url_key(url) == gold:
+            return rank
+        if (
+            gold_host == _host(url)
+            and gold_tail
+            and gold_tail in urlparse(url).path.lower()
+            and _query_compatible(url, gold_query)
+        ):
             return rank
     return None
 
