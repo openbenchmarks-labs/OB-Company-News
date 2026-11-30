@@ -5,7 +5,7 @@ import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Callable, Literal
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse
 
 from .http_client import request_json
 from .models import Case, Hit, SearchResult
@@ -34,12 +34,30 @@ def hit(url: Any, title: Any = "", snippet: Any = "", **metadata: Any) -> Hit | 
     )
 
 
+# Query parameters can identify the article (?id=101 vs ?id=202), so they are kept when deduping
+# hits; only tracking parameters are ignored. Matches judge/metrics.py source matching.
+TRACKING_QUERY_PARAMS = {
+    "ref", "source", "fbclid", "gclid", "msclkid", "mc_cid", "mc_eid", "_ga", "_gl",
+}
+
+
+def _dedupe_key(url: str) -> str:
+    parsed = urlparse((url or "").strip())
+    pairs = sorted(
+        (key.lower(), value)
+        for key, value in parse_qsl(parsed.query, keep_blank_values=False)
+        if not key.lower().startswith("utm_") and key.lower() not in TRACKING_QUERY_PARAMS
+    )
+    query = urlencode(pairs)
+    base = f"{parsed.netloc.lower().removeprefix('www.')}{parsed.path.rstrip('/')}"
+    return f"{base}?{query}" if query else base
+
+
 def dedupe(rows: list[Hit], limit: int = 10) -> list[Hit]:
     seen: set[str] = set()
     output: list[Hit] = []
     for row in rows:
-        parsed = urlparse(row.url)
-        key = f"{parsed.netloc.lower().removeprefix('www.')}{parsed.path.rstrip('/')}"
+        key = _dedupe_key(row.url)
         if not key or key in seen:
             continue
         seen.add(key)
