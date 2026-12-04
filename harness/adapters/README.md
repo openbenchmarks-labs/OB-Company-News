@@ -14,6 +14,7 @@ Web search tools take the question as written:
 - `parallel.py` — Parallel search. The extract model writes one objective and 2-3 keyword queries per question, shared across modes.
 - `perplexity.py` — Perplexity search.
 - `serp.py` — Google results through a RapidAPI search service.
+- `string.py` — String search, one page of Google results.
 - `tavily.py` — Tavily search.
 - `tinyfish.py` — TinyFish search.
 - `seltz.py` — Seltz search, web scope: full content (`seltz_web`) or the highest-scoring passages (`seltz_web_snippets`).
