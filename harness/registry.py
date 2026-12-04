@@ -23,6 +23,7 @@ TOOLS = (
     "tinyfish",
     "firecrawl",
     "seltz",
+    "extruct_tables",
     "tavily",
     "serp",
     "linkup",
