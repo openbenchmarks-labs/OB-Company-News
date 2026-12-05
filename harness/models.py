@@ -19,7 +19,18 @@ class Case(BaseModel):
     expected_answer: str = ""
     ground_truth_url: str = ""
     cells: list[GoldCell] = Field(default_factory=list)
+    accepted_answers: list[str] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("accepted_answers", mode="before")
+    @classmethod
+    def _accepted_answers(cls, value: Any) -> list[str]:
+        # A bare string is one accepted answer, not a list of characters. Blank entries are dropped.
+        if value is None:
+            return []
+        if isinstance(value, str):
+            value = [value]
+        return [str(item).strip() for item in value if str(item).strip()]
 
     @classmethod
     def from_record(cls, row: dict[str, Any], index: int | None = None) -> "Case":
@@ -27,6 +38,7 @@ class Case(BaseModel):
         known = {
             "id", "question", "company_domain", "pattern", "recipe",
             "expected_answer", "ground_truth", "answer", "ground_truth_url", "cells", "gold",
+            "expected_answer", "ground_truth", "ground_truth_url", "cells", "gold", "accepted_answers",
         }
         question = str(row["question"])
         raw_id = row.get("id")
@@ -46,6 +58,7 @@ class Case(BaseModel):
             ),
             ground_truth_url=str(row.get("ground_truth_url") or gold.get("primary_url") or ""),
             cells=row.get("cells") or gold.get("cells") or [],
+            accepted_answers=row.get("accepted_answers") or gold.get("accepted_answers") or [],
             metadata={key: value for key, value in row.items() if key not in known},
         )
 class Hit(BaseModel):
