@@ -1,7 +1,9 @@
-from harness.artifacts import write_json
+import json
+
+from harness.artifacts import load_cases, write_json
+from harness.models import Case
 from harness.orchestration import build_snapshot
 from harness.verification import verify_run
-
 
 def test_snapshot_manifest_round_trip(tmp_path):
     write_json(tmp_path / "run-plan.json", {
@@ -24,3 +26,28 @@ def test_snapshot_manifest_round_trip(tmp_path):
     build_snapshot(tmp_path)
     assert verify_run(tmp_path)["cells"] == 1
 
+def test_load_cases_reads_public_hf_jsonl(tmp_path):
+    dataset = tmp_path / "eval.jsonl"
+    rows = [
+        {"question": "Who became CEO of Acme in 2026?", "answer": "Ada Lovelace"},
+        {"question": "How much did Beta Corp raise?", "answer": "$40M Series B"},
+    ]
+    dataset.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    loaded = load_cases(dataset)
+    cases = [Case.from_record(row, index=idx) for idx, row in enumerate(loaded, 1)]
+
+    assert len(cases) == 2
+    assert cases[0].id == "case-1"
+    assert cases[0].expected_answer == "Ada Lovelace"
+    assert cases[1].id == "case-2"
+    assert cases[1].expected_answer == "$40M Series B"
+
+
+def test_load_cases_reads_single_line_jsonl(tmp_path):
+    dataset = tmp_path / "eval.jsonl"
+    dataset.write_text('{"question": "Who acquired Gamma?", "answer": "Delta Inc"}\n', encoding="utf-8")
+
+    loaded = load_cases(dataset)
+    assert len(loaded) == 1
+    assert loaded[0]["question"] == "Who acquired Gamma?"

@@ -12,6 +12,12 @@ def test_case_accepts_legacy_gold_shape():
     assert case.pattern == "hires"
     assert case.cells[0].value == "Ada"
 
+def test_case_accepts_public_hf_shape():
+    case = Case.from_record({"question": "Who became CEO of Acme?", "answer": "Grace Hopper"}, index=1)
+    assert case.id == "case-1"
+    assert case.expected_answer == "Grace Hopper"
+    assert case.cells == []
+    assert case.metadata == {}
 
 
 def test_case_reads_optional_accepted_answers():

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -32,25 +33,34 @@ class Case(BaseModel):
         return [str(item).strip() for item in value if str(item).strip()]
 
     @classmethod
-    def from_record(cls, row: dict[str, Any]) -> "Case":
+    def from_record(cls, row: dict[str, Any], index: int | None = None) -> "Case":
         gold = row.get("gold") if isinstance(row.get("gold"), dict) else {}
         known = {
             "id", "question", "company_domain", "pattern", "recipe",
+            "expected_answer", "ground_truth", "answer", "ground_truth_url", "cells", "gold",
             "expected_answer", "ground_truth", "ground_truth_url", "cells", "gold", "accepted_answers",
         }
+        question = str(row["question"])
+        raw_id = row.get("id")
+        if raw_id is not None and str(raw_id).strip():
+            case_id = str(raw_id)
+        elif index is not None:
+            case_id = f"case-{index}"
+        else:
+            case_id = f"case-{hashlib.sha256(question.encode('utf-8')).hexdigest()[:12]}"
         return cls(
-            id=str(row["id"]),
-            question=str(row["question"]),
+            id=case_id,
+            question=question,
             company_domain=str(row.get("company_domain") or gold.get("domain") or ""),
             pattern=str(row.get("pattern") or row.get("recipe") or ""),
-            expected_answer=str(row.get("expected_answer") or row.get("ground_truth") or ""),
+            expected_answer=str(
+                row.get("expected_answer") or row.get("ground_truth") or row.get("answer") or ""
+            ),
             ground_truth_url=str(row.get("ground_truth_url") or gold.get("primary_url") or ""),
             cells=row.get("cells") or gold.get("cells") or [],
             accepted_answers=row.get("accepted_answers") or gold.get("accepted_answers") or [],
             metadata={key: value for key, value in row.items() if key not in known},
         )
-
-
 class Hit(BaseModel):
     url: str
     title: str = ""
