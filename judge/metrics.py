@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from pathlib import Path
 from statistics import mean, median
 from typing import Any
 from urllib.parse import urlparse
@@ -30,15 +29,23 @@ def _url_key(url: str) -> str:
     return f"{parsed.netloc.lower().removeprefix('www.')}{parsed.path.rstrip('/')}"
 
 
+def _path_segments(url: str) -> list[str]:
+    return [segment for segment in urlparse((url or "").strip()).path.lower().split("/") if segment]
+
+
 def source_rank(hits: list[dict[str, Any]], gold_url: str) -> int | None:
-    """Rank of the ground-truth page: the same URL, or the same host with the gold page's file name in the path."""
+    """Rank of the ground-truth page: the same URL, or the same host with the gold page's file name as a whole path segment."""
     if not gold_url:
         return None
     gold, gold_host = _url_key(gold_url), _host(gold_url)
-    gold_tail = Path(urlparse(gold_url).path).name.lower()
+    gold_segments = _path_segments(gold_url)
     for rank, row in enumerate(hits, 1):
         url = row.get("url") or ""
-        if _url_key(url) == gold or (gold_host == _host(url) and gold_tail and gold_tail in urlparse(url).path.lower()):
+        if _url_key(url) == gold:
+            return rank
+        # Mirror or AMP pages keep the gold file name as their own path segment.
+        # A bare section path (one segment, like /news) is not a file name and gets no fallback.
+        if len(gold_segments) > 1 and gold_host == _host(url) and gold_segments[-1] in _path_segments(url):
             return rank
     return None
 

@@ -49,3 +49,16 @@ def test_source_match_accepts_same_host_and_file_name():
     assert source_rank([{"url": "https://x.com"}, {"url": "https://acme.com/news/2026/cfo-hire.html/"}], gold) == 2
     assert source_rank([{"url": "https://acme.com/amp/cfo-hire.html?x=1"}], gold) == 1
     assert source_rank([{"url": "https://other.com/cfo-hire.html"}], gold) is None
+
+
+def test_source_match_rejects_partial_path_segments():
+    # A gold section URL must not match a deeper page on the same host.
+    gold = "https://www.acme.com/news"
+    assert source_rank([{"url": "https://acme.com/news/other-story"}], gold) is None
+    assert source_rank([{"url": "https://acme.com/news/"}], gold) == 1
+
+
+def test_source_match_rejects_longer_slug_with_gold_as_prefix():
+    gold = "https://acme.com/press/acme-raises-series-b"
+    assert source_rank([{"url": "https://acme.com/press/acme-raises-series-b-extension"}], gold) is None
+    assert source_rank([{"url": "https://acme.com/amp/acme-raises-series-b/"}], gold) == 1
