@@ -1,0 +1,20 @@
+tool: serpwiz
+setups:
+  # One Google results page (about 10 organic results) per request, billed as 1 query.
+  # $0.15 / 1,000 queries on every plan ($10/month buys 66,666 queries; unused queries roll over for 12 months),
+  # 1,000 free queries a month. serpwiz.com/#pricing, read 2026-12-20.
+  serpwiz:
+    class: main
+    settings:
+      variant: web
+    pricing:
+      list_usd: 0.00015
+      basis: list
+  # Same request; Google's Top Stories (up to 5, title and URL) come first, then the organic results.
+  serpwiz_news:
+    class: main
+    settings:
+      variant: news
+    pricing:
+      list_usd: 0.00015
+      basis: list

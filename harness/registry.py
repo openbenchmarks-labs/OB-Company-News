@@ -25,6 +25,7 @@ TOOLS = (
     "seltz",
     "tavily",
     "serp",
+    "serpwiz",
     "linkup",
     "keenable",
     "openai_web_search",
