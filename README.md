@@ -17,9 +17,9 @@ General web search APIs and dedicated company-news indexes are evaluated on fact
 
 ## Tools evaluated
 
-14 tools configured in [`tools/`](tools/README.md), plus the `model_only` and `openai_web_search` baselines:
+15 tools configured in [`tools/`](tools/README.md), plus the `model_only` and `openai_web_search` baselines:
 
-- **Web search APIs:** `brave`, `context`, `exa`, `firecrawl`, `keenable`, `linkup`, `nimble`, `parallel`, `perplexity`, `serp`, `tavily`, `tinyfish`, `you`, and `seltz` (web scope)
+- **Web search APIs:** `brave`, `context`, `exa`, `firecrawl`, `keenable`, `linkup`, `nimble`, `parallel`, `perplexity`, `serp`, `serpwiz`, `tavily`, `tinyfish`, `you`, and `seltz` (web scope)
 - **Agents (run when named):** `firecrawl_agent_apollo`
 
 ## Dataset
